@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Book, Category, Quote } from '../../types';
 
 const state = vi.hoisted(() => ({
-  upserts: [] as Array<{ table: string; rows: Array<Record<string, unknown>> }>,
+  upserts: [] as Array<{
+    table: string;
+    rows: Array<Record<string, unknown>>;
+    options?: { onConflict?: string };
+  }>,
   deletedBookIds: [] as string[],
   quoteSchemaError: null as { message: string } | null,
   upsertFailure: null as { table: string; message: string } | null,
@@ -16,8 +20,11 @@ vi.mock('../client', () => ({
   })),
   supabase: {
     from: vi.fn((table: string) => ({
-      upsert: async (rows: Array<Record<string, unknown>>) => {
-        state.upserts.push({ table, rows });
+      upsert: async (
+        rows: Array<Record<string, unknown>>,
+        options?: { onConflict?: string }
+      ) => {
+        state.upserts.push({ table, rows, options });
         if (state.upsertFailure?.table === table) {
           return { error: { message: state.upsertFailure.message } };
         }
@@ -107,6 +114,15 @@ describe('pushAllData', () => {
     expect(batchSizes('books')).toEqual([20, 1]);
     expect(batchSizes('quotes')).toEqual([100, 100, 1]);
     expect(state.deletedBookIds).toEqual(books.map((book) => book.id));
+  });
+
+  it('uses the account-scoped primary key as the upsert conflict target', async () => {
+    await pushAllData([makeCategory(0)], [makeBook(0)], [makeQuote(0)]);
+
+    expect(state.upserts).toHaveLength(3);
+    for (const call of state.upserts) {
+      expect(call.options).toEqual({ onConflict: 'user_id,id' });
+    }
   });
 
   it('stops on a failed category batch and explains which backup stage failed', async () => {

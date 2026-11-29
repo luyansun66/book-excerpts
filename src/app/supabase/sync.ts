@@ -40,7 +40,10 @@ async function upsertBatches(
   failureLabel: string
 ): Promise<void> {
   for (const batch of chunk(rows, batchSize)) {
-    const { error } = await supabase.from(table).upsert(batch);
+    // 预置分类的 id 会跨账号重复，冲突目标必须同时带上账号。
+    const { error } = await supabase
+      .from(table)
+      .upsert(batch, { onConflict: 'user_id,id' });
     if (error) throw syncError(failureLabel, error);
   }
 }
