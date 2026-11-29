@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Cloud, CloudOff, LogIn, LogOut, UserPlus } from 'lucide-react';
 import { supabase, signUp, signIn, signOut, getCurrentUser, describeAuthError } from '../../supabase/client';
 import { pushAllData, pullAllData } from '../../supabase/sync';
@@ -13,6 +13,7 @@ export default function CloudSyncSection() {
   const [syncing, setSyncing] = useState(false);
   const [msg, setMsg] = useState('');
   const [loggedIn, setLoggedIn] = useState(false);
+  const syncInFlightRef = useRef(false);
 
   useEffect(() => {
     getCurrentUser().then(u => setLoggedIn(!!u));
@@ -54,6 +55,8 @@ export default function CloudSyncSection() {
   };
 
   const handleSync = async () => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     setSyncing(true);
     setMsg('');
     try {
@@ -62,11 +65,15 @@ export default function CloudSyncSection() {
       setMsg('✅ 同步成功');
     } catch (e: any) {
       setMsg('❌ 同步失败：' + describeAuthError(e));
+    } finally {
+      syncInFlightRef.current = false;
+      setSyncing(false);
     }
-    setSyncing(false);
   };
 
   const handlePull = async () => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     setSyncing(true);
     setMsg('');
     try {
@@ -82,8 +89,10 @@ export default function CloudSyncSection() {
       }
     } catch (e: any) {
       setMsg('❌ 恢复失败：' + describeAuthError(e));
+    } finally {
+      syncInFlightRef.current = false;
+      setSyncing(false);
     }
-    setSyncing(false);
   };
 
   const handleLogout = async () => {

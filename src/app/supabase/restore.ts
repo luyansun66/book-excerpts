@@ -13,6 +13,17 @@ export interface RestoreFromCloudOptions {
   refresh: () => Promise<void>;
 }
 
+function assertCloudSnapshotComplete(remote: PulledCloudData): void {
+  if (remote.books.length > 0 && remote.categories.length === 0) {
+    throw new Error('云端备份不完整：书籍缺少分类数据，本地数据未改动')
+  }
+
+  const bookIds = new Set(remote.books.map((book) => book.id))
+  if (remote.quotes.some((quote) => !bookIds.has(quote.bookId))) {
+    throw new Error('云端备份不完整：摘录缺少对应书籍，本地数据未改动')
+  }
+}
+
 /**
  * 从云端恢复：
  * 1. 拉取云端数据；
@@ -25,6 +36,7 @@ export async function restoreFromCloud({
   refresh,
 }: RestoreFromCloudOptions): Promise<{ repairedCount: number }> {
   const remote = await pull();
+  assertCloudSnapshotComplete(remote);
   const prepared = prepareImportData({
     exportDate: '',
     version: 1,

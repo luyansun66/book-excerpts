@@ -66,4 +66,48 @@ describe('restoreFromCloud', () => {
       }),
     )
   })
+
+  it('rejects a cloud snapshot with books but no categories before replacing local data', async () => {
+    const pull = vi.fn(async () => ({
+      categories: [],
+      books: [book],
+      quotes,
+    }))
+    const replace = vi.fn(async () => ({ categories: 0, books: 1, quotes: 0 }))
+    const refresh = vi.fn(async () => {})
+
+    await expect(restoreFromCloud({ pull, replace, refresh })).rejects.toThrow(
+      '云端备份不完整：书籍缺少分类数据，本地数据未改动',
+    )
+
+    expect(replace).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('rejects a cloud snapshot whose quotes point to missing books', async () => {
+    const orphanQuote: Quote = {
+      id: 'quote-orphan',
+      bookId: 'missing-book',
+      text: '找不到书的摘录',
+      thought: '',
+      page: null,
+      date: '2026-01-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }
+    const pull = vi.fn(async () => ({
+      categories: [catLit],
+      books: [book],
+      quotes: [orphanQuote],
+    }))
+    const replace = vi.fn(async () => ({ categories: 1, books: 1, quotes: 1 }))
+    const refresh = vi.fn(async () => {})
+
+    await expect(restoreFromCloud({ pull, replace, refresh })).rejects.toThrow(
+      '云端备份不完整：摘录缺少对应书籍，本地数据未改动',
+    )
+
+    expect(replace).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+  })
 })
