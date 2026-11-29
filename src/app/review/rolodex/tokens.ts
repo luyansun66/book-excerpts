@@ -35,9 +35,9 @@ export const STAGE_INK_H = STAGE_H - STAGE_PAD_TOP - STAGE_PAD_BOTTOM;
 export const MAX_STAGE_SCALE = 1.25;
 
 export const COLORS = {
-  /** 架子与滚轮的近黑色 */
-  rack: '#15171c',
-  rackEdge: '#0a0b0e',
+  /** 架子与滚轮的柔和金色 */
+  rack: '#B8A160',
+  rackEdge: '#996900',
   /** 纸张 */
   paper: '#fdfcf9',
   /** 正文高亮底色。纸色是固定的，所以不跟主题令牌走。 */

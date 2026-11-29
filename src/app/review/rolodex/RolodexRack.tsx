@@ -28,7 +28,6 @@ function Rotor({ cx }: { cx: number }) {
           height={3}
           rx={1.5}
           fill={COLORS.rackEdge}
-          opacity={0.7}
         />
       ))}
       <rect x={x + 7} y={y + 5.3} width={ROTOR_W - 14} height={3.8} rx={1.9} fill="#ffffff" opacity={0.1} />
