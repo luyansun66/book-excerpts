@@ -680,7 +680,7 @@ function ShelfView({ onOpenCategory }: { onOpenCategory: (categoryId: string) =>
           overflowY: 'auto',
           overflowX: 'hidden',
           scrollbarWidth: 'none',
-          paddingBottom: 168,
+          paddingBottom: 0,
         } as React.CSSProperties}
       >
         {/* Search bar */}
