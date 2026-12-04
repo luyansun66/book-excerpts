@@ -3,7 +3,7 @@
 // Module scripts need special handling: the cached response must preserve the
 // Content-Type header or Safari's module loader rejects it.
 
-const CACHE_NAME = 'zhe-jiao-v15';
+const CACHE_NAME = 'zhe-jiao-v16';
 
 // 安装时预缓存核心静态资源，确保离线首次打开不白屏。
 // 只放「外壳」：底图和字体不在这里 —— 它们有 MB 级体积，装 SW 时预下载会和
@@ -88,6 +88,16 @@ self.addEventListener('activate', (event) => {
         keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
       );
       await self.clients.claim();
+
+      // 新版本接管后刷新已安装 PWA 的当前窗口，避免继续显示旧 HTML 外壳。
+      const windows = await self.clients.matchAll({ type: 'window' });
+      await Promise.allSettled(
+        windows.map((client) =>
+          typeof client.navigate === 'function'
+            ? client.navigate(client.url)
+            : Promise.resolve(null),
+        ),
+      );
     })(),
   );
 });
